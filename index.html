@@ -1,0 +1,2210 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" data-app-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nocturne Library — Universal Book Reader</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: 'var(--bg-obsidian)',
+            surface: 'var(--bg-surface)',
+            elevated: 'var(--bg-elevated)',
+            purpleAccent: '#8B5CF6',
+            purpleBright: '#A855F7',
+            purpleDeep: '#6D28D9',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            dyslexic: ['Lexend', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Lexend:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Multi-Format Reader Libraries: PDF.js, JSZip (EPUB/CBZ), Mammoth (DOCX) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    /* =========================================================
+       6 FULL-APP THEMES (4 Dark + 2 Light)
+       ========================================================= */
+    :root, html[data-app-theme="obsidian"] {
+      --bg-obsidian: #0B0A10;
+      --bg-surface: #14121E;
+      --bg-elevated: #1C1929;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --scroll-thumb: #2E2844;
+    }
+    html[data-app-theme="midnight"] {
+      --bg-obsidian: #090D1A;
+      --bg-surface: #11182E;
+      --bg-elevated: #192240;
+      --text-main: #E0E7FF;
+      --text-muted: #94A3B8;
+      --scroll-thumb: #312E81;
+    }
+    html[data-app-theme="emerald"] {
+      --bg-obsidian: #080F0E;
+      --bg-surface: #0F1C1A;
+      --bg-elevated: #172A27;
+      --text-main: #ECFDF5;
+      --text-muted: #94A3B8;
+      --scroll-thumb: #115E59;
+    }
+    html[data-app-theme="velvet"] {
+      --bg-obsidian: #120912;
+      --bg-surface: #1D101E;
+      --bg-elevated: #2A172C;
+      --text-main: #FCE7F3;
+      --text-muted: #C4B5FD;
+      --scroll-thumb: #581C87;
+    }
+    /* Light Mode 1: Daylight Lavender */
+    html[data-app-theme="daylight"] {
+      --bg-obsidian: #F5F3FF;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #EDE9FE;
+      --text-main: #1E1B4B;
+      --text-muted: #4C1D95;
+      --scroll-thumb: #C4B5FD;
+    }
+    /* Light Mode 2: Warm Parchment */
+    html[data-app-theme="parchment"] {
+      --bg-obsidian: #F5EFE6;
+      --bg-surface: #FBF8F1;
+      --bg-elevated: #EFE6D5;
+      --text-main: #292524;
+      --text-muted: #57534E;
+      --scroll-thumb: #D6C7B2;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Light-mode legible typography overrides */
+    html[data-app-theme="daylight"] .text-white,
+    html[data-app-theme="parchment"] .text-white,
+    html[data-app-theme="daylight"] .text-gray-100,
+    html[data-app-theme="daylight"] .text-gray-200,
+    html[data-app-theme="daylight"] .text-gray-300,
+    html[data-app-theme="parchment"] .text-gray-100,
+    html[data-app-theme="parchment"] .text-gray-200,
+    html[data-app-theme="parchment"] .text-gray-300 {
+      color: var(--text-main) !important;
+    }
+    html[data-app-theme="daylight"] .text-gray-400,
+    html[data-app-theme="daylight"] .text-gray-500,
+    html[data-app-theme="parchment"] .text-gray-400,
+    html[data-app-theme="parchment"] .text-gray-500 {
+      color: var(--text-muted) !important;
+    }
+    html[data-app-theme="daylight"] .text-purple-300,
+    html[data-app-theme="daylight"] .text-purple-400,
+    html[data-app-theme="parchment"] .text-purple-300,
+    html[data-app-theme="parchment"] .text-purple-400 {
+      color: #6D28D9 !important;
+    }
+    /* Preserve white text on solid purple buttons in light mode */
+    html[data-app-theme="daylight"] .bg-purple-600,
+    html[data-app-theme="parchment"] .bg-purple-600,
+    html[data-app-theme="daylight"] .bg-gradient-to-br,
+    html[data-app-theme="parchment"] .bg-gradient-to-br {
+      color: #FFFFFF !important;
+    }
+    html[data-app-theme="daylight"] .bg-purple-600 *,
+    html[data-app-theme="parchment"] .bg-purple-600 *,
+    html[data-app-theme="daylight"] .bg-gradient-to-br *,
+    html[data-app-theme="parchment"] .bg-gradient-to-br * {
+      color: #FFFFFF !important;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-obsidian); }
+    ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8B5CF6; }
+
+    /* Reader Page Themes (6 Themes: 3 Dark + 3 Light) */
+    .theme-obsidian  { background-color: #0B0A10; color: #E5E7EB; }
+    .theme-midnight  { background-color: #11182E; color: #E0E7FF; }
+    .theme-forest    { background-color: #0F1C1A; color: #D1FAE5; }
+    .theme-lavender  { background-color: #F5F3FF; color: #1E1B4B; }
+    .theme-sepia     { background-color: #F4ECD8; color: #3B2F2F; }
+    .theme-white     { background-color: #FFFFFF; color: #111827; }
+
+    /* Guest 3-page limit content blur */
+    .guest-blurred {
+      filter: blur(8px);
+      user-select: none;
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    /* Dyslexia-friendly spacing */
+    .font-dyslexic-active {
+      font-family: 'Lexend', 'Inter', sans-serif !important;
+      letter-spacing: 0.06em;
+      word-spacing: 0.14em;
+    }
+
+    /* Reading Ruler overlay */
+    #reading-ruler {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 44px;
+      background: rgba(139, 92, 246, 0.16);
+      border-top: 1px solid rgba(168, 85, 247, 0.55);
+      border-bottom: 1px solid rgba(168, 85, 247, 0.55);
+      pointer-events: none;
+      z-index: 60;
+      display: none;
+      transform: translateY(-50%);
+    }
+
+    /* Progress ring animation */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Smooth fade */
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-gray-100 font-sans antialiased selection:bg-purple-600 selection:text-white overflow-x-hidden">
+
+  <!-- Reading Ruler (Accessibility Tool) -->
+  <div id="reading-ruler" aria-hidden="true"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Desktop / Tablet Sidebar Navigation -->
+    <aside id="sidebar" class="hidden md:flex flex-col bg-surface border-r border-purple-900/30 transition-all duration-300 w-20 lg:w-64 shrink-0 sticky top-0 h-screen z-30">
+      <!-- Brand -->
+      <div class="h-16 flex items-center justify-between px-4 border-b border-purple-900/30">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-purple-900/40 shrink-0">
+            <i class="fa-solid fa-book-open text-white text-lg"></i>
+          </div>
+          <div class="sidebar-label hidden lg:block overflow-hidden">
+            <h1 class="font-bold text-base text-white tracking-tight leading-none">Nocturne</h1>
+            <span class="text-[10px] text-purple-400 font-semibold uppercase tracking-widest">Library</span>
+          </div>
+        </div>
+        <button id="toggle-sidebar-btn" class="hidden lg:flex w-8 h-8 rounded-lg hover:bg-elevated items-center justify-center text-gray-400 hover:text-white transition" title="Collapse Sidebar" aria-label="Collapse Sidebar">
+          <i class="fa-solid fa-bars-staggered text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-3 space-y-1.5" aria-label="Main Navigation">
+        <button data-view="library" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition bg-purple-600/20 text-purple-300 border border-purple-500/30">
+          <i class="fa-solid fa-book-bookmark w-5 text-center text-base"></i>
+          <span class="sidebar-label hidden lg:inline">Book Library</span>
+        </button>
+        <button data-view="targets" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-gray-400 hover:bg-elevated hover:text-white transition">
+          <i class="fa-solid fa-bullseye w-5 text-center text-base"></i>
+          <span class="sidebar-label hidden lg:inline">Monthly Targets</span>
+        </button>
+        <button data-view="requests" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-gray-400 hover:bg-elevated hover:text-white transition">
+          <i class="fa-solid fa-hand-holding-heart w-5 text-center text-base"></i>
+          <span class="sidebar-label hidden lg:inline">Book Requests</span>
+        </button>
+        <button data-view="admin" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-gray-400 hover:bg-elevated hover:text-white transition">
+          <i class="fa-solid fa-shield-halved w-5 text-center text-base"></i>
+          <span class="sidebar-label hidden lg:inline">Admin Portal</span>
+        </button>
+      </nav>
+
+      <!-- Theme Switcher & User Footer -->
+      <div class="p-3 border-t border-purple-900/30 space-y-2">
+        <div class="relative">
+          <button id="theme-menu-btn" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:bg-elevated hover:text-white transition" title="Switch Theme">
+            <i class="fa-solid fa-palette w-5 text-center text-sm text-purple-400"></i>
+            <span class="sidebar-label hidden lg:inline">App Theme</span>
+          </button>
+          <div id="theme-dropdown" class="hidden absolute bottom-12 left-0 w-56 bg-surface border border-purple-700/40 rounded-2xl shadow-2xl p-3 space-y-1.5 z-50">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-purple-400 px-2 pb-1">Select Theme (6)</p>
+            <button data-app-theme-choice="obsidian" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-moon text-purple-400 mr-2"></i>Obsidian Purple</span>
+              <span class="w-3 h-3 rounded-full bg-[#0B0A10] border border-purple-500"></span>
+            </button>
+            <button data-app-theme-choice="midnight" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-moon text-indigo-400 mr-2"></i>Midnight Indigo</span>
+              <span class="w-3 h-3 rounded-full bg-[#11182E] border border-indigo-400"></span>
+            </button>
+            <button data-app-theme-choice="emerald" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-leaf text-emerald-400 mr-2"></i>Emerald Noir</span>
+              <span class="w-3 h-3 rounded-full bg-[#0F1C1A] border border-emerald-400"></span>
+            </button>
+            <button data-app-theme-choice="velvet" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-gem text-pink-400 mr-2"></i>Crimson Velvet</span>
+              <span class="w-3 h-3 rounded-full bg-[#1D101E] border border-pink-400"></span>
+            </button>
+            <div class="border-t border-purple-900/30 my-1"></div>
+            <button data-app-theme-choice="daylight" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-sun text-amber-500 mr-2"></i>Daylight Lavender</span>
+              <span class="w-3 h-3 rounded-full bg-[#F5F3FF] border border-purple-500"></span>
+            </button>
+            <button data-app-theme-choice="parchment" class="app-theme-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-elevated transition">
+              <span><i class="fa-solid fa-scroll text-amber-600 mr-2"></i>Warm Parchment</span>
+              <span class="w-3 h-3 rounded-full bg-[#F5EFE6] border border-amber-600"></span>
+            </button>
+          </div>
+        </div>
+
+        <button id="auth-open-btn" class="w-full flex items-center gap-3 p-2.5 rounded-xl bg-elevated hover:bg-purple-900/30 border border-purple-900/40 transition text-left">
+          <div id="user-avatar" class="w-9 h-9 rounded-full bg-purple-600/30 border border-purple-500/50 flex items-center justify-center text-purple-300 font-bold text-sm shrink-0">
+            G
+          </div>
+          <div class="sidebar-label hidden lg:block overflow-hidden flex-1">
+            <p id="user-display-name" class="text-xs font-semibold text-white truncate">Guest Reader</p>
+            <p id="user-status-badge" class="text-[10px] text-purple-400 truncate">3-Page Preview • Sign In</p>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+
+      <!-- Mobile Top Header -->
+      <header class="md:hidden sticky top-0 z-30 h-14 bg-surface/95 backdrop-blur border-b border-purple-900/30 px-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center">
+            <i class="fa-solid fa-book-open text-white text-sm"></i>
+          </div>
+          <span class="font-bold text-base text-white">Nocturne</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobile-theme-btn" class="w-9 h-9 rounded-lg bg-elevated flex items-center justify-center text-purple-400" aria-label="Cycle App Theme" title="Cycle App Theme">
+            <i class="fa-solid fa-palette text-sm"></i>
+          </button>
+          <button id="mobile-auth-btn" class="px-3 py-1.5 rounded-lg bg-purple-600/20 border border-purple-500/40 text-purple-300 text-xs font-semibold">
+            Account
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic View Area -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- ==================== VIEW 1: LIBRARY ==================== -->
+        <section id="view-library" class="view-section fade-in space-y-8">
+          <!-- Hero & Search Bar -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Your Library</h2>
+              <p class="text-sm text-gray-400 mt-1">Read EPUB, PDF, DOCX, CBZ, TXT, MD &amp; more with automatic cloud sync.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+              <div class="relative flex-1 sm:w-64">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input id="search-input" type="text" placeholder="Search title or author..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface border border-purple-900/40 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition" />
+              </div>
+              <select id="sort-select" class="px-3.5 py-2.5 rounded-xl bg-surface border border-purple-900/40 text-sm text-gray-200 focus:outline-none focus:border-purple-500">
+                <option value="recent">Sort: Recently Read</option>
+                <option value="title">Sort: Title (A–Z)</option>
+                <option value="format">Sort: Format</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Continue Reading Shelf -->
+          <div id="continue-reading-section" class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-purple-400 flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left"></i> Continue Reading
+              </h3>
+            </div>
+            <div id="continue-reading-list" class="flex gap-4 overflow-x-auto pb-2 snap-x">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Category / Genre Filter Pills -->
+          <div class="space-y-3">
+            <div id="genre-pills" class="flex items-center gap-2 overflow-x-auto pb-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Book Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 id="library-count-label" class="text-sm font-medium text-gray-400">Showing all books</h3>
+              <button onclick="switchView('admin')" class="text-xs font-semibold text-purple-400 hover:text-purple-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Upload Book
+              </button>
+            </div>
+            <div id="book-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: MONTHLY TARGETS ==================== -->
+        <section id="view-targets" class="view-section hidden fade-in space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Monthly Reading Targets</h2>
+              <p class="text-sm text-gray-400 mt-1">Set your monthly book goal and track your reading streak.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="target-month-select" class="text-xs text-gray-400">Month:</label>
+              <input id="target-month-select" type="month" class="px-3 py-2 rounded-xl bg-surface border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Progress Ring Card -->
+            <div class="bg-surface border border-purple-900/30 rounded-2xl p-6 flex flex-col items-center justify-center text-center shadow-xl">
+              <div class="relative w-48 h-48 flex items-center justify-center">
+                <svg class="w-48 h-48" viewBox="0 0 180 180">
+                  <circle cx="90" cy="90" r="76" stroke="#1C1929" stroke-width="14" fill="none" />
+                  <circle id="target-ring-circle" class="progress-ring-circle" cx="90" cy="90" r="76" stroke="url(#purpleGrad)" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="477.52" stroke-dashoffset="477.52" />
+                  <defs>
+                    <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#8B5CF6" />
+                      <stop offset="100%" stop-color="#C084FC" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="target-progress-fraction" class="text-3xl font-bold text-white">0 / 4</span>
+                  <span class="text-xs text-purple-400 font-medium mt-1">Books Completed</span>
+                </div>
+              </div>
+              <p id="target-status-text" class="text-sm text-gray-300 mt-4">Keep reading to hit your monthly goal!</p>
+              <div class="mt-4 flex items-center gap-4 text-xs text-gray-400">
+                <span class="px-3 py-1.5 rounded-full bg-elevated border border-purple-900/40">
+                  <i class="fa-solid fa-fire text-orange-400 mr-1"></i> <strong id="streak-days" class="text-white">5</strong> day streak
+                </span>
+                <span class="px-3 py-1.5 rounded-full bg-elevated border border-purple-900/40">
+                  <i class="fa-solid fa-clock text-purple-400 mr-1"></i> <strong id="daily-mins-display" class="text-white">30</strong>m / day
+                </span>
+              </div>
+            </div>
+
+            <!-- Goal Configuration Card -->
+            <div class="lg:col-span-2 bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-6">
+              <div>
+                <h3 class="text-lg font-semibold text-white">Select Your Monthly Target</h3>
+                <p class="text-xs text-gray-400 mt-1">Choose a preset or enter a custom number of books for this month.</p>
+                <div class="grid grid-cols-5 gap-2.5 mt-4">
+                  <button data-preset="2" class="target-preset-btn py-3 rounded-xl bg-elevated hover:bg-purple-600/30 border border-purple-900/40 text-sm font-bold text-white transition">2</button>
+                  <button data-preset="4" class="target-preset-btn py-3 rounded-xl bg-elevated hover:bg-purple-600/30 border border-purple-900/40 text-sm font-bold text-white transition">4</button>
+                  <button data-preset="6" class="target-preset-btn py-3 rounded-xl bg-elevated hover:bg-purple-600/30 border border-purple-900/40 text-sm font-bold text-white transition">6</button>
+                  <button data-preset="8" class="target-preset-btn py-3 rounded-xl bg-elevated hover:bg-purple-600/30 border border-purple-900/40 text-sm font-bold text-white transition">8</button>
+                  <button data-preset="12" class="target-preset-btn py-3 rounded-xl bg-elevated hover:bg-purple-600/30 border border-purple-900/40 text-sm font-bold text-white transition">12</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="custom-target-input" class="block text-xs font-medium text-gray-400 mb-1.5">Custom Monthly Books</label>
+                  <input id="custom-target-input" type="number" min="1" max="100" value="4" class="w-full px-4 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-white text-sm focus:outline-none focus:border-purple-500" />
+                </div>
+                <div>
+                  <label for="daily-minutes-input" class="block text-xs font-medium text-gray-400 mb-1.5">Daily Reading Goal (Minutes)</label>
+                  <input id="daily-minutes-input" type="number" min="5" max="300" value="30" class="w-full px-4 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-white text-sm focus:outline-none focus:border-purple-500" />
+                </div>
+              </div>
+
+              <button id="save-target-btn" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold shadow-lg shadow-purple-900/40 transition">
+                Save Monthly Target
+              </button>
+
+              <!-- Completed Books List -->
+              <div class="pt-4 border-t border-purple-900/30">
+                <h4 class="text-sm font-semibold text-white mb-3">Completed Books This Month</h4>
+                <div id="completed-books-list" class="space-y-2">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: BOOK REQUESTS ==================== -->
+        <section id="view-requests" class="view-section hidden fade-in space-y-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Book Requests</h2>
+            <p class="text-sm text-gray-400 mt-1">Can't find a book? Request it here and upvote community requests.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Submit Request Form -->
+            <form id="book-request-form" class="bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-4 h-fit">
+              <h3 class="text-lg font-semibold text-white">Request a Book</h3>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">Book Title *</label>
+                <input id="req-title" type="text" required placeholder="e.g., Dune" class="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">Author *</label>
+                <input id="req-author" type="text" required placeholder="e.g., Frank Herbert" class="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Genre</label>
+                  <select id="req-genre" class="w-full px-3 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <option>Fiction</option>
+                    <option>Sci-Fi &amp; Fantasy</option>
+                    <option>Non-Fiction</option>
+                    <option>Technology</option>
+                    <option>Self-Help</option>
+                    <option>History</option>
+                    <option>Classics</option>
+                    <option>Comics &amp; Manga</option>
+                    <option>Academic</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Preferred Format</label>
+                  <select id="req-format" class="w-full px-3 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <option>EPUB</option>
+                    <option>PDF</option>
+                    <option>DOCX</option>
+                    <option>CBZ</option>
+                    <option>MOBI</option>
+                    <option>Any</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-400 mb-1">Notes (Optional)</label>
+                <textarea id="req-notes" rows="2" placeholder="Edition, language, or link..." class="w-full px-3.5 py-2 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold shadow-lg shadow-purple-900/40 transition">
+                Submit Request
+              </button>
+            </form>
+
+            <!-- Requests List -->
+            <div class="lg:col-span-2 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-purple-400">Community Requests</h3>
+                <span id="request-count-badge" class="text-xs text-gray-400">0 requests</span>
+              </div>
+              <div id="requests-list" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ADMIN PORTAL ==================== -->
+        <section id="view-admin" class="view-section hidden fade-in space-y-6">
+          <!-- Admin Gate (Shown when not signed in as Admin) -->
+          <div id="admin-locked-panel" class="bg-surface border border-purple-900/40 rounded-2xl p-8 max-w-lg mx-auto text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center mx-auto text-purple-400 text-2xl">
+              <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 class="text-xl font-bold text-white">Admin Access Required</h2>
+            <p class="text-xs text-gray-400">Please sign in with your administrator credentials to upload books, sync Google Drive, or manage the library catalog.</p>
+            <button id="admin-signin-trigger-btn" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold shadow-lg shadow-purple-900/40 transition">
+              Sign In as Admin
+            </button>
+          </div>
+
+          <!-- Admin Content (Shown only when authenticated as Admin) -->
+          <div id="admin-unlocked-content" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-2.5">
+                  <i class="fa-solid fa-shield-halved text-purple-400"></i> Admin Portal
+                </h2>
+                <p class="text-sm text-gray-400 mt-1">Upload books, sync Google Drive library, moderate requests, and manage catalog.</p>
+              </div>
+              <div class="flex items-center gap-2 bg-surface px-3.5 py-2 rounded-xl border border-purple-900/40">
+                <span class="text-xs text-gray-400">Admin Verified:</span>
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-semibold">taufiq.xenox@gmail.com</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Upload Book Card -->
+              <div class="bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-4">
+                <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-cloud-arrow-up text-purple-400"></i> Upload New Book
+                </h3>
+
+                <!-- Drag & Drop Zone -->
+                <div id="drop-zone" class="border-2 border-dashed border-purple-700/60 hover:border-purple-400 rounded-2xl p-6 text-center cursor-pointer bg-elevated/50 transition">
+                  <input id="book-file-input" type="file" class="hidden" accept=".epub,.pdf,.docx,.txt,.md,.html,.htm,.cbz,.cbr,.fb2,.rtf,.mobi,.azw3,.odt" />
+                  <i class="fa-solid fa-file-arrow-up text-3xl text-purple-400 mb-2"></i>
+                  <p id="drop-zone-label" class="text-sm font-medium text-white">Drag &amp; drop book file here, or click to browse</p>
+                  <p class="text-[11px] text-gray-400 mt-1">Supports EPUB, PDF, DOCX, TXT, MD, HTML, CBZ, CBR, FB2, RTF, MOBI, AZW3, ODT</p>
+                </div>
+
+                <!-- Auto Cover Preview + Custom Cover -->
+                <div class="flex items-center gap-4 bg-elevated p-3.5 rounded-xl border border-purple-900/30">
+                  <img id="upload-cover-preview" src="" alt="Cover Preview" class="w-14 h-20 object-cover rounded-lg bg-obsidian border border-purple-900/40 shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs font-semibold text-white">Automatic Cover Detection</p>
+                    <p id="cover-status-text" class="text-[11px] text-gray-400 mt-0.5">Extracts cover from EPUB/PDF/CBZ or generates a stylized cover.</p>
+                    <label class="inline-block mt-2 px-3 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/40 text-purple-300 text-xs font-medium cursor-pointer transition">
+                      <i class="fa-solid fa-image mr-1"></i> Upload Custom Cover
+                      <input id="custom-cover-input" type="file" accept="image/*" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-gray-400 mb-1">Book Title *</label>
+                    <input id="admin-book-title" type="text" placeholder="Auto-filled from file" class="w-full px-3.5 py-2 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-400 mb-1">Author</label>
+                    <input id="admin-book-author" type="text" placeholder="Unknown Author" class="w-full px-3.5 py-2 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Category / Genre</label>
+                  <select id="admin-book-genre" class="w-full px-3.5 py-2 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500">
+                    <option>Fiction</option>
+                    <option>Sci-Fi &amp; Fantasy</option>
+                    <option>Non-Fiction</option>
+                    <option>Technology</option>
+                    <option>Self-Help</option>
+                    <option>History</option>
+                    <option>Classics</option>
+                    <option>Comics &amp; Manga</option>
+                    <option>Academic</option>
+                  </select>
+                </div>
+
+                <button id="admin-publish-btn" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold shadow-lg shadow-purple-900/40 transition">
+                  Add to Library
+                </button>
+              </div>
+
+              <!-- Google Drive Folder Sync (Credentials hidden in code) -->
+              <div class="bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                      <i class="fa-brands fa-google-drive text-purple-400"></i> Google Drive Storage
+                    </h3>
+                    <span id="drive-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-400">
+                      Connected
+                    </span>
+                  </div>
+                  <p class="text-xs text-gray-400">
+                    Google Drive storage and API credentials are securely configured in code and hidden from the frontend interface. Click below to pull the latest ebooks, PDFs, DOCX files, and covers.
+                  </p>
+                  <button id="sync-drive-btn" class="w-full py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition flex items-center justify-center gap-2 shadow-lg shadow-purple-900/30">
+                    <i class="fa-solid fa-rotate"></i> Sync Google Drive Folder Now
+                  </button>
+                </div>
+
+                <div id="drive-sync-log" class="p-3 rounded-xl bg-obsidian border border-purple-900/30 text-[11px] font-mono text-gray-400 max-h-40 overflow-y-auto">
+                  Google Drive integration ready.
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin Request Moderation -->
+            <div class="bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-4">
+              <h3 class="text-lg font-semibold text-white">Request Moderation</h3>
+              <div id="admin-requests-list" class="space-y-2.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Admin Library Manager -->
+            <div class="bg-surface border border-purple-900/30 rounded-2xl p-6 space-y-4">
+              <h3 class="text-lg font-semibold text-white">Library Catalog Manager</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="text-gray-400 border-b border-purple-900/30">
+                    <tr>
+                      <th class="py-2.5 pr-4">Book</th>
+                      <th class="py-2.5 px-3">Format</th>
+                      <th class="py-2.5 px-3">Genre</th>
+                      <th class="py-2.5 pl-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-catalog-tbody" class="divide-y divide-purple-900/20">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur border-t border-purple-900/40 px-2 py-1.5 flex items-center justify-around" aria-label="Mobile Navigation">
+    <button data-view="library" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-purple-400">
+      <i class="fa-solid fa-book-bookmark text-base"></i>
+      <span class="text-[10px] font-medium">Library</span>
+    </button>
+    <button data-view="targets" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-gray-400">
+      <i class="fa-solid fa-bullseye text-base"></i>
+      <span class="text-[10px] font-medium">Targets</span>
+    </button>
+    <button data-view="requests" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-gray-400">
+      <i class="fa-solid fa-hand-holding-heart text-base"></i>
+      <span class="text-[10px] font-medium">Requests</span>
+    </button>
+    <button data-view="admin" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-gray-400">
+      <i class="fa-solid fa-shield-halved text-base"></i>
+      <span class="text-[10px] font-medium">Admin</span>
+    </button>
+  </nav>
+
+  <!-- ==================== UNIVERSAL READER OVERLAY ==================== -->
+  <div id="reader-overlay" class="fixed inset-0 z-50 hidden flex-col theme-obsidian transition-colors duration-200" role="dialog" aria-modal="true" aria-label="Book Reader">
+    <!-- Reader Top Bar -->
+    <div class="h-14 px-3 sm:px-6 border-b border-purple-900/30 bg-black/25 backdrop-blur flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="close-reader-btn" class="w-9 h-9 rounded-xl hover:bg-purple-600/20 flex items-center justify-center transition shrink-0" aria-label="Close Reader">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div class="min-w-0">
+          <h3 id="reader-book-title" class="text-sm font-bold truncate">Book Title</h3>
+          <p id="reader-book-meta" class="text-[11px] opacity-70 truncate">Author • Format</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="tts-toggle-btn" class="px-2.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 text-xs font-medium flex items-center gap-1.5 transition" title="Read Aloud (Text-to-Speech)" aria-label="Read Aloud">
+          <i class="fa-solid fa-volume-high"></i>
+          <span class="hidden sm:inline">Read Aloud</span>
+        </button>
+        <button id="ruler-toggle-btn" class="w-9 h-9 rounded-xl hover:bg-purple-600/20 flex items-center justify-center transition" title="Toggle Reading Ruler" aria-label="Toggle Reading Ruler">
+          <i class="fa-solid fa-grip-lines"></i>
+        </button>
+        <button id="mark-complete-btn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 text-xs font-semibold flex items-center gap-1.5 transition" title="Mark Book Completed">
+          <i class="fa-solid fa-check"></i>
+          <span class="hidden sm:inline">Complete</span>
+        </button>
+        <button id="reader-settings-btn" class="w-9 h-9 rounded-xl bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center transition" title="Appearance & Font Settings" aria-label="Reader Settings">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reader Settings Drawer -->
+    <div id="reader-settings-panel" class="hidden absolute top-14 right-3 sm:right-6 z-50 w-80 max-w-[calc(100vw-1.5rem)] bg-surface text-gray-100 border border-purple-700/40 rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h4 class="text-sm font-bold text-white">Reader Appearance</h4>
+        <button id="close-settings-btn" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Page Color Themes (6 Themes: 3 Dark + 3 Light) -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-2">Page Color</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-theme="theme-obsidian" class="page-theme-btn py-2 rounded-lg bg-[#0B0A10] text-gray-200 border border-purple-500 text-xs font-medium">Obsidian</button>
+          <button data-theme="theme-midnight" class="page-theme-btn py-2 rounded-lg bg-[#11182E] text-indigo-100 border border-indigo-800 text-xs font-medium">Midnight</button>
+          <button data-theme="theme-forest" class="page-theme-btn py-2 rounded-lg bg-[#0F1C1A] text-emerald-100 border border-emerald-800 text-xs font-medium">Emerald</button>
+          <button data-theme="theme-lavender" class="page-theme-btn py-2 rounded-lg bg-[#F5F3FF] text-[#1E1B4B] border border-purple-300 text-xs font-medium">Lavender</button>
+          <button data-theme="theme-sepia" class="page-theme-btn py-2 rounded-lg bg-[#F4ECD8] text-[#3B2F2F] border border-amber-800/30 text-xs font-medium">Sepia</button>
+          <button data-theme="theme-white" class="page-theme-btn py-2 rounded-lg bg-white text-black border border-gray-300 text-xs font-medium">White</button>
+        </div>
+      </div>
+
+      <!-- Font Family -->
+      <div>
+        <label class="block text-xs text-gray-400 mb-2">Font Family</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button data-font="sans" class="font-btn py-1.5 rounded-lg bg-elevated border border-purple-500 text-xs font-sans">Sans (Inter)</button>
+          <button data-font="serif" class="font-btn py-1.5 rounded-lg bg-elevated border border-purple-900/40 text-xs font-serif">Serif</button>
+          <button data-font="mono" class="font-btn py-1.5 rounded-lg bg-elevated border border-purple-900/40 text-xs font-mono">Monospace</button>
+          <button data-font="dyslexic" class="font-btn py-1.5 rounded-lg bg-elevated border border-purple-900/40 text-xs font-dyslexic">Dyslexia</button>
+        </div>
+      </div>
+
+      <!-- Sliders -->
+      <div class="space-y-3">
+        <div>
+          <div class="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Font Size</span><span id="font-size-val">18px</span>
+          </div>
+          <input id="font-size-slider" type="range" min="14" max="28" value="18" class="w-full accent-purple-500" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Line Height</span><span id="line-height-val">1.7</span>
+          </div>
+          <input id="line-height-slider" type="range" min="1.3" max="2.2" step="0.1" value="1.7" class="w-full accent-purple-500" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Page Width</span><span id="page-width-val">720px</span>
+          </div>
+          <input id="page-width-slider" type="range" min="540" max="960" step="20" value="720" class="w-full accent-purple-500" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-gray-400 mb-1">
+            <span>Read Aloud Speed</span><span id="tts-rate-val">1.0x</span>
+          </div>
+          <input id="tts-rate-slider" type="range" min="0.6" max="1.8" step="0.1" value="1.0" class="w-full accent-purple-500" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Reader Content Area -->
+    <div id="reader-scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 py-8 relative">
+      <article id="reader-content" class="mx-auto leading-relaxed transition-all duration-150" style="max-width: 720px; font-size: 18px; line-height: 1.7;">
+        <!-- Dynamic book chapter / PDF canvas / CBZ image -->
+      </article>
+
+      <!-- Guest 3-Page Limit Free Signup Banner -->
+      <div id="guest-limit-banner" class="hidden fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 max-w-md mx-auto bg-surface/95 backdrop-blur-md border-2 border-purple-500/70 rounded-2xl p-6 text-center shadow-2xl space-y-4">
+        <div class="w-12 h-12 rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center mx-auto text-purple-400 text-xl">
+          <i class="fa-solid fa-book-open-reader"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">Create a FREE account to read the Complete book.</h3>
+        <p class="text-xs text-gray-400">Guest preview is limited to the first 3 pages. Sign up for free in seconds to unlock unlimited reading, cloud progress sync, and monthly targets.</p>
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="guest-banner-signup-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-900/40 transition">
+            Create FREE Account
+          </button>
+          <button id="guest-banner-signin-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-elevated hover:bg-purple-900/40 border border-purple-700/40 text-purple-300 text-xs font-semibold transition">
+            Sign In
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reader Bottom Navigation Bar -->
+    <div class="h-14 px-4 sm:px-6 border-t border-purple-900/30 bg-black/25 backdrop-blur flex items-center justify-between gap-4 shrink-0">
+      <button id="prev-page-btn" class="px-3.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 text-xs font-semibold flex items-center gap-1.5 transition">
+        <i class="fa-solid fa-chevron-left"></i> Prev
+      </button>
+
+      <div class="flex-1 max-w-md flex flex-col items-center">
+        <div class="w-full h-1.5 bg-gray-700/50 rounded-full overflow-hidden">
+          <div id="reader-progress-bar" class="h-full bg-purple-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="reader-page-indicator" class="text-[11px] opacity-75 mt-1">Page 1 of 1 (0%)</span>
+      </div>
+
+      <button id="next-page-btn" class="px-3.5 py-1.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 text-xs font-semibold flex items-center gap-1.5 transition">
+        Next <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHENTICATION MODAL ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true">
+    <div class="bg-surface border border-purple-800/40 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Nocturne Account</h3>
+          <p class="text-xs text-gray-400">Sign in to sync reading progress &amp; targets via Firebase.</p>
+        </div>
+        <button id="close-auth-btn" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <form id="auth-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Email Address</label>
+          <input id="auth-email" type="email" required placeholder="reader@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-purple-900/40 text-sm text-white focus:outline-none focus:border-purple-500" />
+        </div>
+        <div class="flex items-center justify-between pt-0.5">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="auth-remember-me" type="checkbox" checked class="w-4 h-4 rounded accent-purple-600 bg-elevated border-purple-700" />
+            <span class="text-xs text-gray-300">Remember me</span>
+          </label>
+          <button type="button" id="auth-signout-btn" class="hidden text-xs font-semibold text-rose-400 hover:text-rose-300 transition">
+            Sign Out
+          </button>
+        </div>
+        <div class="flex gap-2.5 pt-1">
+          <button type="submit" data-mode="signin" class="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">Sign In</button>
+          <button type="button" id="auth-signup-btn" class="flex-1 py-2.5 rounded-xl bg-elevated hover:bg-purple-900/40 border border-purple-700/40 text-purple-300 text-sm font-semibold transition">Create Account</button>
+        </div>
+      </form>
+
+      <div class="relative flex items-center justify-center">
+        <div class="border-t border-purple-900/40 w-full"></div>
+        <span class="bg-surface px-3 text-[11px] text-gray-500">OR</span>
+        <div class="border-t border-purple-900/40 w-full"></div>
+      </div>
+
+      <button id="guest-login-btn" class="w-full py-2.5 rounded-xl bg-elevated hover:bg-purple-900/30 border border-purple-900/40 text-gray-200 text-xs font-semibold transition">
+        Continue as Guest Reader (3-Page Preview)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. HIDDEN CONFIGURATION (FIREBASE, GOOGLE DRIVE, ADMIN)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAMgEI9JSzl_gCzrnTLuKXYAVipshWxjEM",
+      authDomain: "nocturnlib.firebaseapp.com",
+      databaseURL: "https://nocturnlib-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "nocturnlib",
+      storageBucket: "nocturnlib.firebasestorage.app"
+    };
+
+    const GDRIVE_CONFIG = {
+      folderId: "1CxDzcAhB5eBfX-H1HmbY-Hx9wAmjwqdo",
+      apiKey: "AIzaSyDyyvg9q1Lv8QeDXzfGGQConRDqXE9XEoI"
+    };
+
+    const ADMIN_CREDENTIALS = {
+      email: "taufiq.xenox@gmail.com",
+      pass: "Purno@0208"
+    };
+
+    const GUEST_MAX_PAGES = 3; // Guests can read pages 1, 2, 3 (indices 0, 1, 2)
+
+    let rtdb = null;
+    let auth = null;
+    let currentUser = null;
+    let isAdminUser = false;
+    let firebaseReady = false;
+
+    function isGuestSession() {
+      return !currentUser;
+    }
+
+    // =========================================================================
+    // 2. TOAST NOTIFICATIONS & AUTO-COVER HELPER
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        info: 'border-purple-500/60 text-white',
+        success: 'border-emerald-500/60 text-emerald-300',
+        error: 'border-rose-500/60 text-rose-300'
+      };
+      const icon = type === 'success' ? 'fa-circle-check text-emerald-400'
+                 : type === 'error' ? 'fa-triangle-exclamation text-rose-400'
+                 : 'fa-circle-info text-purple-400';
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface border shadow-2xl text-xs font-medium fade-in ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function generateTypographicCover(title, author, genre) {
+      const palettes = [
+        ['#1E1B4B', '#7C3AED'],
+        ['#2E1065', '#A855F7'],
+        ['#17153B', '#6D28D9'],
+        ['#1F1135', '#9333EA'],
+        ['#0F172A', '#8B5CF6'],
+      ];
+      const safeStr = String(title || 'Untitled');
+      const idx = Math.abs(safeStr.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palettes.length;
+      const [c1, c2] = palettes[idx];
+      const safeTitle = safeStr.slice(0, 26).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const safeAuthor = String(author || 'Unknown').slice(0, 26).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const safeGenre = String(genre || 'Book').toUpperCase().replace(/&/g, '&amp;');
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="440" viewBox="0 0 300 440">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="300" height="440" rx="14" fill="url(#g)"/>
+        <circle cx="260" cy="70" r="90" fill="#ffffff" fill-opacity="0.06"/>
+        <circle cx="40" cy="380" r="110" fill="#000000" fill-opacity="0.18"/>
+        <rect x="24" y="28" width="120" height="24" rx="12" fill="#000000" fill-opacity="0.35"/>
+        <text x="36" y="44" fill="#E9D5FF" font-family="Inter,sans-serif" font-size="10" font-weight="700" letter-spacing="1">${safeGenre}</text>
+        <text x="24" y="200" fill="#FFFFFF" font-family="Merriweather,serif" font-size="22" font-weight="700">${safeTitle}</text>
+        <line x1="24" y1="224" x2="96" y2="224" stroke="#C084FC" stroke-width="3" stroke-linecap="round"/>
+        <text x="24" y="396" fill="#DDD6FE" font-family="Inter,sans-serif" font-size="13" font-weight="500">${safeAuthor}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & DEMO BOOKS
+    // =========================================================================
+    const GENRES = [
+      'All', 'Fiction', 'Sci-Fi & Fantasy', 'Non-Fiction', 'Technology',
+      'Self-Help', 'History', 'Classics', 'Comics & Manga', 'Academic'
+    ];
+
+    const state = {
+      activeView: 'library',
+      selectedGenre: 'All',
+      searchQuery: '',
+      sortBy: 'recent',
+      books: [
+        {
+          id: 'demo-1',
+          title: 'The Violet Meridian',
+          author: 'Elena Vance',
+          genre: 'Sci-Fi & Fantasy',
+          format: 'EPUB',
+          progress: 40,
+          currentPage: 0,
+          completed: false,
+          lastRead: Date.now() - 1000 * 60 * 30,
+          cover: generateTypographicCover('The Violet Meridian', 'Elena Vance', 'Sci-Fi'),
+          pages: [
+            `<h2>Chapter 1: Signals from the Rim</h2><p>The observatory above New Kestrel hummed with the low cadence of superconducting coils. Mara adjusted the spectral filter until the violet band sharpened into a clean, pulsing line across the glass.</p><p>For three decades, the outer relay had returned nothing but thermal drift and micrometeorite static. Tonight, the noise had rhythm—seven prime intervals followed by a deliberate silence.</p><p>"Log the timestamp," she murmured to the archive console. Outside the viewport, the rings of Caldera tilted slowly into shadow, catching the last amber light of the dwarf star.</p>`,
+            `<h2>Chapter 2: The Archivist's Key</h2><p>Down in the lower stacks, where paper manuscripts were still kept beside optical drives, Julian unlatched the brass case containing the first meridian charts. Every star lane drawn by the early navigators curved away from the seventh sector.</p><p>He traced the margin note in faded ink: <em>Do not answer the violet band until the tide turns.</em> Yet the signal was already echoing through the station's inner speakers, soft as rain on obsidian glass.</p>`,
+            `<h2>Chapter 3: Crossing the Threshold</h2><p>By dawn, the council had convened in the glass rotunda. Mara projected the decoded geometry onto the vaulted ceiling—a map not of territory, but of time, folding two distant centuries into a single navigable corridor.</p><p>She placed her palm on the brass rail and smiled. The library of the old world was finally opening its doors.</p>`,
+            `<h2>Chapter 4: Beyond the Meridian</h2><p>The shuttle slipped free of New Kestrel's docking ring, its thrusters painting pale lavender arcs against the dark. Ahead lay the uncharted relay, glowing like a lighthouse at the edge of memory.</p><p>Mara opened the cipher ledger one last time, ready to record whatever waited on the other side of the silence.</p>`,
+            `<h2>Chapter 5: Epilogue — The Infinite Shelf</h2><p>Years later, travelers passing through Sector Nine still spoke of the glass observatory that answered back—a sanctuary where every lost story had been preserved among the stars.</p>`
+          ]
+        },
+        {
+          id: 'demo-2',
+          title: 'Designing Resilient Systems',
+          author: 'Marcus Chen',
+          genre: 'Technology',
+          format: 'PDF',
+          progress: 50,
+          currentPage: 0,
+          completed: false,
+          lastRead: Date.now() - 1000 * 60 * 120,
+          cover: generateTypographicCover('Designing Resilient Systems', 'Marcus Chen', 'Technology'),
+          pages: [
+            `<h2>1. Foundations of Fault Tolerance</h2><p>Modern distributed applications operate in environments where partial failure is not an anomaly, but a routine condition. Designing for resilience means assuming networks will partition, disks will stall, and dependencies will degrade.</p><p>Three core principles guide reliable architecture: <strong>isolation of blast radius</strong>, <strong>graceful degradation</strong>, and <strong>idempotent recovery</strong>.</p>`,
+            `<h2>2. Backpressure &amp; Circuit Breakers</h2><p>When a downstream service slows down, naive retry loops amplify load and trigger cascading outages. Implementing exponential backoff with jitter, paired with adaptive circuit breakers, protects both the caller and the callee.</p><p>Always measure tail latency (p95 and p99) rather than averages alone; user experience is shaped by the slowest requests.</p>`,
+            `<h2>3. Observability at Scale</h2><p>Structured logs, distributed traces, and high-cardinality metrics form the three pillars of system visibility. Without clear telemetry, incident response becomes guesswork.</p>`,
+            `<h2>4. Chaos Engineering in Practice</h2><p>By deliberately injecting controlled latency and regional failovers in staging and production, teams uncover fragile assumptions before customers ever feel them.</p>`
+          ]
+        },
+        {
+          id: 'demo-3',
+          title: 'Lanterns Over Kyoto',
+          author: 'Haruki Sato',
+          genre: 'Fiction',
+          format: 'EPUB',
+          progress: 100,
+          currentPage: 1,
+          completed: true,
+          completedMonth: new Date().toISOString().slice(0, 7),
+          lastRead: Date.now() - 1000 * 60 * 60 * 24,
+          cover: generateTypographicCover('Lanterns Over Kyoto', 'Haruki Sato', 'Fiction'),
+          pages: [
+            `<h2>Autumn Rain</h2><p>Along the Philosopher's Path, paper lanterns swayed gently beneath wet maple branches. Kenji paused by the small stone bridge, listening to the canal carry fallen crimson leaves toward the river.</p><p>In his coat pocket rested a single unopened letter from his grandfather's bookshop—a shop that smelled of cedar shelves, inkstones, and quiet afternoons.</p>`,
+            `<h2>The Second Floor</h2><p>Upstairs, behind a sliding cedar screen, stood the reading desk where generations of visitors had left notes tucked inside borrowed novels. Kenji lit the brass lamp, opened the ledger, and began to write the next chapter.</p>`
+          ]
+        },
+        {
+          id: 'demo-4',
+          title: 'Deep Focus Habits',
+          author: 'Dr. Clara Lindqvist',
+          genre: 'Self-Help',
+          format: 'DOCX',
+          progress: 20,
+          currentPage: 0,
+          completed: false,
+          lastRead: Date.now() - 1000 * 60 * 60 * 48,
+          cover: generateTypographicCover('Deep Focus Habits', 'Dr. Clara Lindqvist', 'Self-Help'),
+          pages: [
+            `<h2>The Architecture of Attention</h2><p>Attention is a finite cognitive resource. Every context switch leaves behind "attention residue"—a measurable lag while the mind disengages from one task and loads the mental model of another.</p><p>By batching shallow tasks and protecting two 90-minute deep reading or writing blocks each day, you can double meaningful output without working longer hours.</p>`,
+            `<h2>Environmental Cues</h2><p>Make focus the default path. Dim visual clutter, silence non-urgent notifications, and pair your reading sessions with a consistent sensory cue such as a warm lamp or a dedicated dark-mode reader.</p>`
+          ]
+        },
+        {
+          id: 'demo-5',
+          title: 'Chronicles of the Silk Road',
+          author: 'Prof. Tariq Al-Mansoor',
+          genre: 'History',
+          format: 'PDF',
+          progress: 0,
+          currentPage: 0,
+          completed: false,
+          lastRead: 0,
+          cover: generateTypographicCover('Chronicles of the Silk Road', 'Tariq Al-Mansoor', 'History'),
+          pages: [
+            `<h2>Caravans of Knowledge</h2><p>More than silk and spices traveled between Chang'an, Samarkand, and Baghdad. Paper-making techniques, astronomical tables, botanical treatises, and translated philosophical manuscripts crossed deserts in saddlebags.</p><p>Caravanserais functioned not only as inns for merchants, but as vibrant nodes of cultural and intellectual exchange.</p>`
+          ]
+        },
+        {
+          id: 'demo-6',
+          title: 'Meditations on Solitude',
+          author: 'Classical Anthology',
+          genre: 'Classics',
+          format: 'TXT',
+          progress: 0,
+          currentPage: 0,
+          completed: false,
+          lastRead: 0,
+          cover: generateTypographicCover('Meditations on Solitude', 'Classical Anthology', 'Classics'),
+          pages: [
+            `<h2>Book I: Stillness</h2><p>You have power over your mind—not outside events. Realize this, and you will find strength. Retreat into the quiet citadel of your own thoughts whenever the noise of the world grows loud.</p><p>Read not to contradict and confute, nor to believe and take for granted, but to weigh and consider.</p>`
+          ]
+        }
+      ],
+      requests: [
+        { id: 'req-1', title: 'Project Hail Mary', author: 'Andy Weir', genre: 'Sci-Fi & Fantasy', format: 'EPUB', notes: 'English edition', upvotes: 14, upvoted: false, status: 'Approved' },
+        { id: 'req-2', title: 'Clean Architecture', author: 'Robert C. Martin', genre: 'Technology', format: 'PDF', notes: 'High-res diagrams preferred', upvotes: 9, upvoted: false, status: 'Pending' },
+        { id: 'req-3', title: 'Atomic Habits', author: 'James Clear', genre: 'Self-Help', format: 'EPUB', notes: '', upvotes: 21, upvoted: true, status: 'Added' }
+      ],
+      targets: {
+        month: new Date().toISOString().slice(0, 7),
+        monthlyGoal: 4,
+        dailyMinutes: 30,
+        streak: 5
+      },
+      reader: {
+        activeBookId: null,
+        pageIndex: 0,
+        totalPages: 1,
+        pdfDoc: null,
+        cbzImages: null,
+        theme: 'theme-obsidian',
+        font: 'sans',
+        fontSize: 18,
+        lineHeight: 1.7,
+        maxWidth: 720,
+        ttsRate: 1.0,
+        ttsPlaying: false,
+        rulerActive: false
+      },
+      pendingUpload: {
+        file: null,
+        coverDataUrl: null,
+        parsedPages: null,
+        pdfData: null,
+        cbzImages: null,
+        format: 'TXT'
+      }
+    };
+
+    // =========================================================================
+    // 4. FIREBASE INITIALIZATION & REALTIME DB SYNC
+    // =========================================================================
+    async function initFirebase() {
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app);
+        rtdb = getDatabase(app);
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            currentUser = user;
+            isAdminUser = (user.email || '').toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase();
+            firebaseReady = true;
+            updateUserUI(user.email || 'Reader', isAdminUser ? 'Administrator' : 'Member • Unlimited');
+            updateAdminGate();
+            subscribeRealtimeDB();
+            if (state.reader.activeBookId) renderReaderPage();
+          } else {
+            const localSession = localStorage.getItem('nocturne_local_user') || sessionStorage.getItem('nocturne_local_user');
+            if (localSession) {
+              try {
+                const parsed = JSON.parse(localSession);
+                currentUser = parsed;
+                isAdminUser = (parsed.email || '').toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase();
+                updateUserUI(parsed.email, isAdminUser ? 'Administrator' : 'Member • Unlimited');
+                updateAdminGate();
+                return;
+              } catch {}
+            }
+            currentUser = null;
+            isAdminUser = false;
+            updateUserUI('Guest Reader', '3-Page Preview • Sign In');
+            updateAdminGate();
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase initialization notice:', err.message);
+      }
+    }
+
+    async function saveProgressToCloud(book) {
+      if (!firebaseReady || !rtdb || !currentUser || !currentUser.uid) return;
+      try {
+        await set(ref(rtdb, `users/${currentUser.uid}/progress/${book.id}`), {
+          progress: book.progress,
+          currentPage: book.currentPage,
+          completed: book.completed,
+          completedMonth: book.completedMonth || null,
+          lastRead: book.lastRead
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    async function saveTargetsToCloud() {
+      if (!firebaseReady || !rtdb || !currentUser || !currentUser.uid) return;
+      try {
+        await set(ref(rtdb, `users/${currentUser.uid}/targets`), state.targets);
+      } catch (e) { console.warn(e); }
+    }
+
+    function subscribeRealtimeDB() {
+      if (!rtdb || !currentUser || !currentUser.uid) return;
+      onValue(ref(rtdb, `users/${currentUser.uid}/progress`), (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        Object.keys(data).forEach(bookId => {
+          const b = state.books.find(x => x.id === bookId);
+          if (b) Object.assign(b, data[bookId]);
+        });
+        renderLibrary();
+      }, (err) => console.warn(err));
+
+      onValue(ref(rtdb, `users/${currentUser.uid}/targets`), (snap) => {
+        const data = snap.val();
+        if (data) {
+          Object.assign(state.targets, data);
+          if (state.activeView === 'targets') renderTargets();
+        }
+      }, (err) => console.warn(err));
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION, APP THEMES (6 THEMES) & RESPONSIVE VIEWS
+    // =========================================================================
+    const APP_THEMES = ['obsidian', 'midnight', 'emerald', 'velvet', 'daylight', 'parchment'];
+    const APP_THEME_LABELS = {
+      obsidian: 'Obsidian Purple (Dark)',
+      midnight: 'Midnight Indigo (Dark)',
+      emerald: 'Emerald Noir (Dark)',
+      velvet: 'Crimson Velvet (Dark)',
+      daylight: 'Daylight Lavender (Light)',
+      parchment: 'Warm Parchment (Light)'
+    };
+
+    function applyAppTheme(themeName, silent = false) {
+      const valid = APP_THEMES.includes(themeName) ? themeName : 'obsidian';
+      document.documentElement.setAttribute('data-app-theme', valid);
+      try { localStorage.setItem('nocturne_app_theme', valid); } catch {}
+      document.querySelectorAll('.app-theme-btn').forEach(btn => {
+        const active = btn.dataset.appThemeChoice === valid;
+        btn.classList.toggle('bg-purple-600/20', active);
+        btn.classList.toggle('font-bold', active);
+      });
+      if (!silent) showToast(`Theme switched to ${APP_THEME_LABELS[valid]}`);
+    }
+
+    const savedTheme = (() => { try { return localStorage.getItem('nocturne_app_theme'); } catch { return null; } })();
+    applyAppTheme(savedTheme || 'obsidian', true);
+
+    const themeMenuBtn = document.getElementById('theme-menu-btn');
+    const themeDropdown = document.getElementById('theme-dropdown');
+    themeMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      themeDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!themeDropdown.contains(e.target) && e.target !== themeMenuBtn) {
+        themeDropdown.classList.add('hidden');
+      }
+    });
+    document.querySelectorAll('.app-theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyAppTheme(btn.dataset.appThemeChoice);
+        themeDropdown.classList.add('hidden');
+      });
+    });
+
+    document.getElementById('mobile-theme-btn').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-app-theme') || 'obsidian';
+      const nextIdx = (APP_THEMES.indexOf(current) + 1) % APP_THEMES.length;
+      applyAppTheme(APP_THEMES[nextIdx]);
+    });
+
+    function updateAdminGate() {
+      const locked = document.getElementById('admin-locked-panel');
+      const unlocked = document.getElementById('admin-unlocked-content');
+      if (!locked || !unlocked) return;
+      if (isAdminUser) {
+        locked.classList.add('hidden');
+        unlocked.classList.remove('hidden');
+      } else {
+        locked.classList.remove('hidden');
+        unlocked.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('admin-signin-trigger-btn').addEventListener('click', openAuthModal);
+
+    window.switchView = function(viewName) {
+      state.activeView = viewName;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition bg-purple-600/20 text-purple-300 border border-purple-500/30'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-gray-400 hover:bg-elevated hover:text-white transition';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewName;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-purple-400'
+          : 'mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-gray-400';
+      });
+
+      if (viewName === 'targets') renderTargets();
+      if (viewName === 'requests') renderRequests();
+      if (viewName === 'admin') {
+        updateAdminGate();
+        renderAdmin();
+      }
+    };
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    // Collapsible Desktop Sidebar
+    document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('lg:w-64');
+      sb.classList.toggle('lg:w-20');
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('lg:hidden'));
+    });
+
+    // =========================================================================
+    // 6. LIBRARY RENDERING
+    // =========================================================================
+    function renderGenres() {
+      const container = document.getElementById('genre-pills');
+      container.innerHTML = GENRES.map(g => {
+        const active = state.selectedGenre === g;
+        return `<button data-genre="${g}" class="genre-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+          active
+            ? 'bg-purple-600 text-white shadow-md shadow-purple-900/40'
+            : 'bg-surface border border-purple-900/40 text-gray-400 hover:text-white hover:border-purple-500/50'
+        }">${g}</button>`;
+      }).join('');
+
+      container.querySelectorAll('.genre-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedGenre = btn.dataset.genre;
+          renderGenres();
+          renderLibrary();
+        });
+      });
+    }
+
+    function renderLibrary() {
+      const recentBooks = state.books
+        .filter(b => b.progress > 0 && b.progress < 100)
+        .sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0));
+
+      const continueSec = document.getElementById('continue-reading-section');
+      const continueList = document.getElementById('continue-reading-list');
+
+      if (recentBooks.length === 0) {
+        continueSec.classList.add('hidden');
+      } else {
+        continueSec.classList.remove('hidden');
+        continueList.innerHTML = recentBooks.map(b => `
+          <div onclick="openReader('${b.id}')" class="snap-start shrink-0 w-64 sm:w-72 bg-surface hover:bg-elevated border border-purple-900/40 hover:border-purple-500/50 rounded-2xl p-3 flex gap-3.5 cursor-pointer transition group">
+            <img src="${b.cover}" alt="${b.title}" class="w-14 h-20 object-cover rounded-lg shadow-md shrink-0" />
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-white truncate group-hover:text-purple-300 transition">${b.title}</h4>
+                <p class="text-xs text-gray-400 truncate">${b.author}</p>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-purple-300 font-semibold mb-1">
+                  <span>${b.format}</span><span>${b.progress}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-obsidian rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-purple-600 to-purple-400 rounded-full" style="width:${b.progress}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      let filtered = state.books.filter(b => {
+        const matchGenre = state.selectedGenre === 'All' || b.genre === state.selectedGenre;
+        const q = state.searchQuery.toLowerCase();
+        const matchSearch = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+        return matchGenre && matchSearch;
+      });
+
+      if (state.sortBy === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title));
+      else if (state.sortBy === 'format') filtered.sort((a, b) => a.format.localeCompare(b.format));
+      else filtered.sort((a, b) => (b.lastRead || 0) - (a.lastRead || 0));
+
+      document.getElementById('library-count-label').textContent = `Showing ${filtered.length} book${filtered.length === 1 ? '' : 's'}`;
+
+      const grid = document.getElementById('book-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center bg-surface rounded-2xl border border-purple-900/30">
+          <i class="fa-solid fa-book-open text-3xl text-purple-500/50 mb-2"></i>
+          <p class="text-sm text-gray-400">No books match your filter. Try uploading one in the Admin Portal!</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(b => `
+        <div onclick="openReader('${b.id}')" class="group bg-surface hover:bg-elevated border border-purple-900/30 hover:border-purple-500/60 rounded-2xl overflow-hidden cursor-pointer transition flex flex-col shadow-lg">
+          <div class="relative aspect-[2/3] bg-obsidian overflow-hidden">
+            <img src="${b.cover}" alt="${b.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur text-[10px] font-bold text-purple-300 border border-purple-500/30">${b.format}</span>
+            ${b.completed ? `<span class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] shadow" title="Completed"><i class="fa-solid fa-check"></i></span>` : ''}
+            ${b.progress > 0 ? `<div class="absolute bottom-0 left-0 right-0 h-1 bg-black/60"><div class="h-full bg-purple-500" style="width:${b.progress}%"></div></div>` : ''}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between">
+            <div>
+              <h4 class="text-sm font-bold text-white line-clamp-1 group-hover:text-purple-300 transition">${b.title}</h4>
+              <p class="text-xs text-gray-400 truncate mt-0.5">${b.author}</p>
+            </div>
+            <div class="flex items-center justify-between mt-3 text-[11px]">
+              <span class="text-purple-400/90 truncate">${b.genre}</span>
+              <span class="text-gray-500 font-medium">${b.progress}%</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderLibrary();
+    });
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      state.sortBy = e.target.value;
+      renderLibrary();
+    });
+
+    // =========================================================================
+    // 7. UNIVERSAL MULTI-FORMAT READER (WITH GUEST 3-PAGE LIMIT)
+    // =========================================================================
+    window.openReader = async function(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      state.reader.activeBookId = bookId;
+      state.reader.pdfDoc = null;
+      state.reader.cbzImages = null;
+      book.lastRead = Date.now();
+
+      document.getElementById('reader-book-title').textContent = book.title;
+      document.getElementById('reader-book-meta').textContent = `${book.author} • ${book.format}`;
+      const overlay = document.getElementById('reader-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      if (book.pdfData && window.pdfjsLib) {
+        try {
+          const loadingTask = pdfjsLib.getDocument({ data: book.pdfData });
+          state.reader.pdfDoc = await loadingTask.promise;
+          state.reader.totalPages = state.reader.pdfDoc.numPages;
+          state.reader.pageIndex = Math.min(book.currentPage || 0, state.reader.totalPages - 1);
+        } catch (err) {
+          showToast('Error rendering PDF: ' + err.message, 'error');
+        }
+      } else if (book.cbzImages && book.cbzImages.length > 0) {
+        state.reader.cbzImages = book.cbzImages;
+        state.reader.totalPages = book.cbzImages.length;
+        state.reader.pageIndex = Math.min(book.currentPage || 0, state.reader.totalPages - 1);
+      } else {
+        const pages = book.pages && book.pages.length ? book.pages : ['<p>No readable text content found.</p>'];
+        state.reader.totalPages = pages.length;
+        state.reader.pageIndex = Math.min(book.currentPage || 0, pages.length - 1);
+      }
+
+      renderReaderPage();
+    };
+
+    async function renderReaderPage() {
+      const book = state.books.find(b => b.id === state.reader.activeBookId);
+      if (!book) return;
+
+      const container = document.getElementById('reader-content');
+      const banner = document.getElementById('guest-limit-banner');
+      const idx = state.reader.pageIndex;
+      const total = state.reader.totalPages;
+      const isLockedForGuest = isGuestSession() && idx >= GUEST_MAX_PAGES;
+
+      if (state.reader.pdfDoc) {
+        container.innerHTML = `<div class="flex justify-center"><canvas id="pdf-render-canvas" class="max-w-full rounded-xl shadow-2xl"></canvas></div>`;
+        const page = await state.reader.pdfDoc.getPage(idx + 1);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.getElementById('pdf-render-canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      } else if (state.reader.cbzImages) {
+        container.innerHTML = `<div class="flex justify-center"><img src="${state.reader.cbzImages[idx]}" alt="Comic Page ${idx + 1}" class="max-w-full max-h-[78vh] rounded-xl shadow-2xl object-contain" /></div>`;
+      } else {
+        container.innerHTML = `<div class="space-y-4 prose-invert">${book.pages[idx]}</div>`;
+      }
+
+      if (isLockedForGuest) {
+        stopTTS();
+        container.classList.add('guest-blurred');
+        banner.classList.remove('hidden');
+      } else {
+        container.classList.remove('guest-blurred');
+        banner.classList.add('hidden');
+      }
+
+      const pct = total <= 1 ? 100 : Math.round(((idx + 1) / total) * 100);
+      book.currentPage = idx;
+      book.progress = Math.max(book.progress || 0, pct);
+      document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+      document.getElementById('reader-page-indicator').textContent = `Page ${idx + 1} of ${total} (${pct}%)`;
+      document.getElementById('reader-scroll-container').scrollTop = 0;
+
+      saveProgressToCloud(book);
+      renderLibrary();
+    }
+
+    document.getElementById('guest-banner-signup-btn').addEventListener('click', openAuthModal);
+    document.getElementById('guest-banner-signin-btn').addEventListener('click', openAuthModal);
+
+    function closeReader() {
+      stopTTS();
+      document.getElementById('reader-overlay').classList.add('hidden');
+      document.getElementById('reader-overlay').classList.remove('flex');
+      document.getElementById('reader-settings-panel').classList.add('hidden');
+      document.getElementById('guest-limit-banner').classList.add('hidden');
+      document.getElementById('reading-ruler').style.display = 'none';
+      state.reader.rulerActive = false;
+    }
+
+    document.getElementById('close-reader-btn').addEventListener('click', closeReader);
+    document.getElementById('prev-page-btn').addEventListener('click', () => {
+      if (state.reader.pageIndex > 0) {
+        stopTTS();
+        state.reader.pageIndex--;
+        renderReaderPage();
+      }
+    });
+    document.getElementById('next-page-btn').addEventListener('click', () => {
+      if (state.reader.pageIndex < state.reader.totalPages - 1) {
+        stopTTS();
+        state.reader.pageIndex++;
+        renderReaderPage();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('reader-overlay').classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeReader();
+      if (e.key === 'ArrowRight') document.getElementById('next-page-btn').click();
+      if (e.key === 'ArrowLeft') document.getElementById('prev-page-btn').click();
+    });
+
+    document.getElementById('mark-complete-btn').addEventListener('click', () => {
+      const book = state.books.find(b => b.id === state.reader.activeBookId);
+      if (!book) return;
+      book.completed = true;
+      book.progress = 100;
+      book.completedMonth = state.targets.month;
+      saveProgressToCloud(book);
+      renderLibrary();
+      renderTargets();
+      showToast(`"${book.title}" marked as completed! Monthly target updated.`, 'success');
+    });
+
+    document.getElementById('reader-settings-btn').addEventListener('click', () => {
+      document.getElementById('reader-settings-panel').classList.toggle('hidden');
+    });
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      document.getElementById('reader-settings-panel').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.page-theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const overlay = document.getElementById('reader-overlay');
+        overlay.classList.remove('theme-obsidian', 'theme-midnight', 'theme-forest', 'theme-lavender', 'theme-sepia', 'theme-white');
+        overlay.classList.add(btn.dataset.theme);
+        state.reader.theme = btn.dataset.theme;
+      });
+    });
+
+    document.querySelectorAll('.font-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const content = document.getElementById('reader-content');
+        content.classList.remove('font-sans', 'font-serif', 'font-mono', 'font-dyslexic-active');
+        if (btn.dataset.font === 'dyslexic') content.classList.add('font-dyslexic-active');
+        else content.classList.add(`font-${btn.dataset.font}`);
+        document.querySelectorAll('.font-btn').forEach(b => b.classList.replace('border-purple-500', 'border-purple-900/40'));
+        btn.classList.replace('border-purple-900/40', 'border-purple-500');
+      });
+    });
+
+    document.getElementById('font-size-slider').addEventListener('input', (e) => {
+      document.getElementById('font-size-val').textContent = `${e.target.value}px`;
+      document.getElementById('reader-content').style.fontSize = `${e.target.value}px`;
+    });
+    document.getElementById('line-height-slider').addEventListener('input', (e) => {
+      document.getElementById('line-height-val').textContent = e.target.value;
+      document.getElementById('reader-content').style.lineHeight = e.target.value;
+    });
+    document.getElementById('page-width-slider').addEventListener('input', (e) => {
+      document.getElementById('page-width-val').textContent = `${e.target.value}px`;
+      document.getElementById('reader-content').style.maxWidth = `${e.target.value}px`;
+    });
+    document.getElementById('tts-rate-slider').addEventListener('input', (e) => {
+      state.reader.ttsRate = parseFloat(e.target.value);
+      document.getElementById('tts-rate-val').textContent = `${e.target.value}x`;
+    });
+
+    function stopTTS() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.reader.ttsPlaying = false;
+      document.getElementById('tts-toggle-btn').innerHTML = `<i class="fa-solid fa-volume-high"></i><span class="hidden sm:inline">Read Aloud</span>`;
+    }
+
+    document.getElementById('tts-toggle-btn').addEventListener('click', () => {
+      if (isGuestSession() && state.reader.pageIndex >= GUEST_MAX_PAGES) {
+        showToast('Create a free account to continue reading this book.', 'info');
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        showToast('Text-to-Speech is not supported in this browser.', 'error');
+        return;
+      }
+      if (state.reader.ttsPlaying) {
+        stopTTS();
+        return;
+      }
+      const text = document.getElementById('reader-content').innerText.trim();
+      if (!text) {
+        showToast('No text on this page to read aloud.', 'info');
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = state.reader.ttsRate;
+      utter.onend = stopTTS;
+      window.speechSynthesis.speak(utter);
+      state.reader.ttsPlaying = true;
+      document.getElementById('tts-toggle-btn').innerHTML = `<i class="fa-solid fa-stop"></i><span class="hidden sm:inline">Stop</span>`;
+    });
+
+    document.getElementById('ruler-toggle-btn').addEventListener('click', () => {
+      state.reader.rulerActive = !state.reader.rulerActive;
+      document.getElementById('reading-ruler').style.display = state.reader.rulerActive ? 'block' : 'none';
+      showToast(state.reader.rulerActive ? 'Reading Ruler enabled' : 'Reading Ruler disabled');
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (state.reader.rulerActive) {
+        document.getElementById('reading-ruler').style.top = `${e.clientY}px`;
+      }
+    });
+
+    // =========================================================================
+    // 8. MONTHLY TARGETS
+    // =========================================================================
+    function renderTargets() {
+      const monthInput = document.getElementById('target-month-select');
+      monthInput.value = state.targets.month;
+      document.getElementById('custom-target-input').value = state.targets.monthlyGoal;
+      document.getElementById('daily-minutes-input').value = state.targets.dailyMinutes;
+      document.getElementById('daily-mins-display').textContent = state.targets.dailyMinutes;
+      document.getElementById('streak-days').textContent = state.targets.streak;
+
+      const completedThisMonth = state.books.filter(b => b.completed && (!b.completedMonth || b.completedMonth === state.targets.month));
+      const count = completedThisMonth.length;
+      const goal = Math.max(1, state.targets.monthlyGoal);
+      const ratio = Math.min(1, count / goal);
+
+      const circumference = 477.52;
+      document.getElementById('target-ring-circle').style.strokeDashoffset = circumference * (1 - ratio);
+      document.getElementById('target-progress-fraction').textContent = `${count} / ${goal}`;
+      document.getElementById('target-status-text').textContent = count >= goal
+        ? 'Goal achieved! Amazing reading discipline this month.'
+        : `${goal - count} more book${goal - count === 1 ? '' : 's'} to reach your monthly target.`;
+
+      document.querySelectorAll('.target-preset-btn').forEach(btn => {
+        const isMatch = parseInt(btn.dataset.preset, 10) === goal;
+        btn.classList.toggle('bg-purple-600', isMatch);
+        btn.classList.toggle('bg-elevated', !isMatch);
+      });
+
+      const listEl = document.getElementById('completed-books-list');
+      if (completedThisMonth.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-gray-500">No books completed in this month yet. Open a book and click "Complete" when finished!</p>`;
+      } else {
+        listEl.innerHTML = completedThisMonth.map(b => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-elevated border border-purple-900/30">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${b.cover}" class="w-8 h-11 rounded object-cover" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${b.title}</p>
+                <p class="text-[11px] text-gray-400 truncate">${b.author}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">Completed</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    document.querySelectorAll('.target-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.targets.monthlyGoal = parseInt(btn.dataset.preset, 10);
+        renderTargets();
+      });
+    });
+
+    document.getElementById('target-month-select').addEventListener('change', (e) => {
+      state.targets.month = e.target.value;
+      renderTargets();
+    });
+
+    document.getElementById('save-target-btn').addEventListener('click', () => {
+      state.targets.monthlyGoal = Math.max(1, parseInt(document.getElementById('custom-target-input').value, 10) || 4);
+      state.targets.dailyMinutes = Math.max(5, parseInt(document.getElementById('daily-minutes-input').value, 10) || 30);
+      saveTargetsToCloud();
+      renderTargets();
+      showToast('Monthly reading target saved!', 'success');
+    });
+
+    // =========================================================================
+    // 9. BOOK REQUESTS
+    // =========================================================================
+    function statusBadgeHTML(status) {
+      const map = {
+        Pending: 'bg-amber-500/20 text-amber-300',
+        Approved: 'bg-purple-500/20 text-purple-300',
+        Added: 'bg-emerald-500/20 text-emerald-300',
+        Declined: 'bg-rose-500/20 text-rose-300'
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${map[status] || map.Pending}">${status}</span>`;
+    }
+
+    function renderRequests() {
+      document.getElementById('request-count-badge').textContent = `${state.requests.length} requests`;
+      const list = document.getElementById('requests-list');
+      list.innerHTML = state.requests.map(r => `
+        <div class="bg-surface border border-purple-900/30 rounded-2xl p-4 flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h4 class="text-sm font-bold text-white">${r.title}</h4>
+              ${statusBadgeHTML(r.status)}
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">${r.author} • ${r.genre} • ${r.format}</p>
+            ${r.notes ? `<p class="text-[11px] text-gray-500 mt-1 italic">"${r.notes}"</p>` : ''}
+          </div>
+          <button onclick="upvoteRequest('${r.id}')" class="shrink-0 px-3 py-2 rounded-xl border text-xs font-bold flex flex-col items-center min-w-[54px] transition ${
+            r.upvoted ? 'bg-purple-600/30 border-purple-500 text-purple-300' : 'bg-elevated border-purple-900/40 text-gray-400 hover:text-white'
+          }">
+            <i class="fa-solid fa-caret-up text-sm"></i>
+            <span>${r.upvotes}</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    window.upvoteRequest = function(id) {
+      const req = state.requests.find(r => r.id === id);
+      if (!req) return;
+      req.upvoted = !req.upvoted;
+      req.upvotes += req.upvoted ? 1 : -1;
+      renderRequests();
+    };
+
+    document.getElementById('book-request-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newReq = {
+        id: 'req-' + Date.now(),
+        title: document.getElementById('req-title').value.trim(),
+        author: document.getElementById('req-author').value.trim(),
+        genre: document.getElementById('req-genre').value,
+        format: document.getElementById('req-format').value,
+        notes: document.getElementById('req-notes').value.trim(),
+        upvotes: 1,
+        upvoted: true,
+        status: 'Pending'
+      };
+      state.requests.unshift(newReq);
+      e.target.reset();
+      renderRequests();
+      showToast(`Requested "${newReq.title}"!`, 'success');
+    });
+
+    // =========================================================================
+    // 10. ADMIN PORTAL: MULTI-FORMAT UPLOAD, AUTO-COVER & GOOGLE DRIVE SYNC
+    // =========================================================================
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('book-file-input');
+    const coverPreview = document.getElementById('upload-cover-preview');
+    coverPreview.src = generateTypographicCover('New Book', 'Author', 'Library');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-purple-400'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-purple-400'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-purple-400');
+      if (e.dataTransfer.files[0]) handleBookFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleBookFile(e.target.files[0]);
+    });
+
+    document.getElementById('custom-cover-input').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.pendingUpload.coverDataUrl = reader.result;
+        coverPreview.src = reader.result;
+        document.getElementById('cover-status-text').textContent = 'Custom cover image loaded.';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    async function handleBookFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const baseTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      document.getElementById('drop-zone-label').textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      document.getElementById('admin-book-title').value = baseTitle;
+
+      state.pendingUpload = {
+        file,
+        format: ext.toUpperCase(),
+        coverDataUrl: generateTypographicCover(baseTitle, 'Uploaded Book', ext),
+        parsedPages: null,
+        pdfData: null,
+        cbzImages: null
+      };
+      coverPreview.src = state.pendingUpload.coverDataUrl;
+
+      try {
+        if (ext === 'pdf' && window.pdfjsLib) {
+          const buf = await file.arrayBuffer();
+          state.pendingUpload.pdfData = new Uint8Array(buf);
+          const pdf = await pdfjsLib.getDocument({ data: state.pendingUpload.pdfData.slice() }).promise;
+          const page1 = await pdf.getPage(1);
+          const vp = page1.getViewport({ scale: 0.6 });
+          const canvas = document.createElement('canvas');
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+          state.pendingUpload.coverDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          coverPreview.src = state.pendingUpload.coverDataUrl;
+          document.getElementById('cover-status-text').textContent = `Auto-extracted cover from PDF page 1 (${pdf.numPages} pages).`;
+        } else if (ext === 'epub' && window.JSZip) {
+          const zip = await JSZip.loadAsync(file);
+          const htmlFiles = Object.keys(zip.files).filter(k => /\.(xhtml|html|htm)$/i.test(k)).sort();
+          const pages = [];
+          for (const hf of htmlFiles.slice(0, 60)) {
+            const txt = await zip.files[hf].async('string');
+            const bodyMatch = txt.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+            pages.push(bodyMatch ? bodyMatch[1] : txt);
+          }
+          state.pendingUpload.parsedPages = pages.length ? pages : ['<p>EPUB parsed, no readable chapters found.</p>'];
+          const imgFile = Object.keys(zip.files).find(k => /cover.*\.(jpg|jpeg|png|webp)$/i.test(k)) || Object.keys(zip.files).find(k => /\.(jpg|jpeg|png)$/i.test(k));
+          if (imgFile) {
+            const b64 = await zip.files[imgFile].async('base64');
+            const mime = imgFile.endsWith('.png') ? 'image/png' : 'image/jpeg';
+            state.pendingUpload.coverDataUrl = `data:${mime};base64,${b64}`;
+            coverPreview.src = state.pendingUpload.coverDataUrl;
+            document.getElementById('cover-status-text').textContent = 'Auto-extracted embedded EPUB cover.';
+          }
+        } else if (ext === 'cbz' && window.JSZip) {
+          const zip = await JSZip.loadAsync(file);
+          const imgs = Object.keys(zip.files).filter(k => /\.(jpg|jpeg|png|webp)$/i.test(k)).sort();
+          const urls = [];
+          for (const im of imgs) {
+            const b64 = await zip.files[im].async('base64');
+            const mime = im.endsWith('.png') ? 'image/png' : 'image/jpeg';
+            urls.push(`data:${mime};base64,${b64}`);
+          }
+          state.pendingUpload.cbzImages = urls;
+          if (urls[0]) {
+            state.pendingUpload.coverDataUrl = urls[0];
+            coverPreview.src = urls[0];
+            document.getElementById('cover-status-text').textContent = `Auto-extracted cover from CBZ (${urls.length} comic pages).`;
+          }
+        } else if (ext === 'docx' && window.mammoth) {
+          const buf = await file.arrayBuffer();
+          const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+          state.pendingUpload.parsedPages = splitHtmlIntoPages(res.value);
+        } else if (['txt', 'md', 'html', 'htm', 'fb2', 'rtf'].includes(ext)) {
+          const text = await file.text();
+          const html = ext === 'html' || ext === 'htm' ? text : text.split(/\n\n+/).map(p => `<p>${p.replace(/</g, '&lt;')}</p>`).join('');
+          state.pendingUpload.parsedPages = splitHtmlIntoPages(html);
+        } else {
+          const url = URL.createObjectURL(file);
+          state.pendingUpload.parsedPages = [`
+            <div class="p-6 rounded-2xl bg-purple-900/20 border border-purple-500/30 text-center space-y-3">
+              <i class="fa-solid fa-file-lines text-4xl text-purple-400"></i>
+              <h3 class="text-lg font-bold">${baseTitle} (.${ext.toUpperCase()})</h3>
+              <p class="text-sm opacity-80">This binary format is stored in your library metadata. Download it to open in a native viewer or convert to EPUB/PDF for inline reading.</p>
+              <a href="${url}" download="${file.name}" class="inline-block px-5 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">Download ${file.name}</a>
+            </div>`];
+        }
+      } catch (err) {
+        showToast('Parsed with fallback: ' + err.message, 'info');
+      }
+    }
+
+    function splitHtmlIntoPages(html) {
+      const chunkSize = 3500;
+      if (html.length <= chunkSize) return [html];
+      const pages = [];
+      for (let i = 0; i < html.length; i += chunkSize) {
+        pages.push(html.slice(i, i + chunkSize));
+      }
+      return pages;
+    }
+
+    document.getElementById('admin-publish-btn').addEventListener('click', () => {
+      const title = document.getElementById('admin-book-title').value.trim();
+      if (!title) {
+        showToast('Please enter a book title or select a file.', 'error');
+        return;
+      }
+      const author = document.getElementById('admin-book-author').value.trim() || 'Unknown Author';
+      const genre = document.getElementById('admin-book-genre').value;
+
+      const newBook = {
+        id: 'book-' + Date.now(),
+        title,
+        author,
+        genre,
+        format: state.pendingUpload.format || 'EPUB',
+        progress: 0,
+        currentPage: 0,
+        completed: false,
+        lastRead: Date.now(),
+        cover: state.pendingUpload.coverDataUrl || generateTypographicCover(title, author, genre),
+        pages: state.pendingUpload.parsedPages || [`<h2>${title}</h2><p>Uploaded to Nocturne Library.</p>`],
+        pdfData: state.pendingUpload.pdfData,
+        cbzImages: state.pendingUpload.cbzImages
+      };
+
+      state.books.unshift(newBook);
+      document.getElementById('admin-book-title').value = '';
+      document.getElementById('admin-book-author').value = '';
+      document.getElementById('drop-zone-label').textContent = 'Drag & drop book file here, or click to browse';
+      renderLibrary();
+      renderAdmin();
+      showToast(`"${title}" added to library!`, 'success');
+    });
+
+    function logDrive(msg) {
+      const log = document.getElementById('drive-sync-log');
+      if (log) log.innerHTML = `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>` + log.innerHTML;
+    }
+
+    async function syncGoogleDrive(silent = false) {
+      const { folderId, apiKey } = GDRIVE_CONFIG;
+      const pill = document.getElementById('drive-status-pill');
+
+      if (pill) pill.textContent = 'Syncing...';
+      try {
+        const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+        const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,size,thumbnailLink)&key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        const files = data.files || [];
+        logDrive(`Synced ${files.length} file(s) from Google Drive.`);
+        files.forEach(f => {
+          if (!state.books.some(b => b.driveFileId === f.id)) {
+            const ext = (f.name.split('.').pop() || 'FILE').toUpperCase();
+            const cleanTitle = f.name.replace(/\.[^/.]+$/, '');
+            state.books.unshift({
+              id: 'drive-' + f.id,
+              driveFileId: f.id,
+              title: cleanTitle,
+              author: 'Google Drive Library',
+              genre: 'Non-Fiction',
+              format: ext,
+              progress: 0,
+              currentPage: 0,
+              completed: false,
+              lastRead: 0,
+              cover: f.thumbnailLink || generateTypographicCover(cleanTitle, 'Google Drive', ext),
+              pages: [`<div class="text-center p-6 space-y-3"><h3 class="text-lg font-bold">${f.name}</h3><p class="text-sm opacity-80">Synced from your connected Google Drive library.</p><a href="https://drive.google.com/file/d/${f.id}/view" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">Open File in Viewer</a></div>`]
+            });
+          }
+        });
+        if (pill) {
+          pill.textContent = 'Synced';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-400';
+        }
+        renderLibrary();
+        renderAdmin();
+        if (!silent) showToast(`Synced ${files.length} files from Google Drive!`, 'success');
+      } catch (err) {
+        if (pill) pill.textContent = 'Sync Notice';
+        logDrive(`Notice: ${err.message}`);
+        if (!silent) showToast('Drive sync error: ' + err.message, 'error');
+      }
+    }
+
+    document.getElementById('sync-drive-btn').addEventListener('click', () => syncGoogleDrive(false));
+
+    function renderAdmin() {
+      const modEl = document.getElementById('admin-requests-list');
+      modEl.innerHTML = state.requests.map(r => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-elevated border border-purple-900/30">
+          <div>
+            <p class="text-xs font-bold text-white">${r.title} <span class="text-gray-400 font-normal">by ${r.author}</span></p>
+            <p class="text-[11px] text-gray-500">${r.genre} • ${r.format} • ${r.upvotes} upvotes</p>
+          </div>
+          <select onchange="updateRequestStatus('${r.id}', this.value)" class="px-2.5 py-1.5 rounded-lg bg-surface border border-purple-900/40 text-xs text-white">
+            ${['Pending', 'Approved', 'Added', 'Declined'].map(s => `<option value="${s}" ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('admin-catalog-tbody');
+      tbody.innerHTML = state.books.map(b => `
+        <tr>
+          <td class="py-2.5 pr-4">
+            <div class="flex items-center gap-2.5">
+              <img src="${b.cover}" class="w-7 h-10 rounded object-cover" />
+              <div>
+                <p class="font-semibold text-white">${b.title}</p>
+                <p class="text-[11px] text-gray-400">${b.author}</p>
+              </div>
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-purple-300 font-mono">${b.format}</td>
+          <td class="py-2.5 px-3 text-gray-300">${b.genre}</td>
+          <td class="py-2.5 pl-3 text-right">
+            <button onclick="deleteBook('${b.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-[11px] font-semibold transition">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.updateRequestStatus = function(id, status) {
+      const req = state.requests.find(r => r.id === id);
+      if (req) {
+        req.status = status;
+        renderRequests();
+        showToast(`Request "${req.title}" marked as ${status}.`, 'success');
+      }
+    };
+
+    window.deleteBook = function(id) {
+      state.books = state.books.filter(b => b.id !== id);
+      renderLibrary();
+      renderAdmin();
+      showToast('Book removed from catalog.', 'info');
+    };
+
+    // =========================================================================
+    // 11. AUTHENTICATION MODAL (REMEMBER ME, ADMIN & REALTIME DB)
+    // =========================================================================
+    function updateUserUI(name, status) {
+      document.getElementById('user-display-name').textContent = name;
+      document.getElementById('user-status-badge').textContent = status;
+      document.getElementById('user-avatar').textContent = (name[0] || 'G').toUpperCase();
+      const signOutBtn = document.getElementById('auth-signout-btn');
+      if (signOutBtn) signOutBtn.classList.toggle('hidden', isGuestSession());
+    }
+
+    function openAuthModal() {
+      const m = document.getElementById('auth-modal');
+      const rememberedEmail = localStorage.getItem('nocturne_remembered_email');
+      if (rememberedEmail) document.getElementById('auth-email').value = rememberedEmail;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const m = document.getElementById('auth-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('auth-open-btn').addEventListener('click', openAuthModal);
+    document.getElementById('mobile-auth-btn').addEventListener('click', openAuthModal);
+    document.getElementById('close-auth-btn').addEventListener('click', closeAuthModal);
+
+    document.getElementById('guest-login-btn').addEventListener('click', async () => {
+      if (auth && auth.currentUser) {
+        try { await signOut(auth); } catch {}
+      }
+      localStorage.removeItem('nocturne_local_user');
+      sessionStorage.removeItem('nocturne_local_user');
+      currentUser = null;
+      isAdminUser = false;
+      updateUserUI('Guest Reader', '3-Page Preview • Sign In');
+      updateAdminGate();
+      closeAuthModal();
+      if (state.reader.activeBookId) renderReaderPage();
+      showToast('Continuing as Guest Reader (3-page preview)', 'info');
+    });
+
+    document.getElementById('auth-signout-btn').addEventListener('click', async () => {
+      if (auth && auth.currentUser) {
+        try { await signOut(auth); } catch {}
+      }
+      localStorage.removeItem('nocturne_local_user');
+      sessionStorage.removeItem('nocturne_local_user');
+      currentUser = null;
+      isAdminUser = false;
+      updateUserUI('Guest Reader', '3-Page Preview • Sign In');
+      updateAdminGate();
+      closeAuthModal();
+      if (state.reader.activeBookId) renderReaderPage();
+      showToast('Signed out successfully.', 'info');
+    });
+
+    async function completeLocalSession(email, rememberMe, isAdmin) {
+      const userObj = { uid: 'local-' + btoa(email).replace(/[^a-zA-Z0-9]/g, ''), email };
+      currentUser = userObj;
+      isAdminUser = isAdmin;
+      if (rememberMe) {
+        localStorage.setItem('nocturne_local_user', JSON.stringify(userObj));
+        localStorage.setItem('nocturne_remembered_email', email);
+      } else {
+        sessionStorage.setItem('nocturne_local_user', JSON.stringify(userObj));
+        localStorage.removeItem('nocturne_local_user');
+        localStorage.removeItem('nocturne_remembered_email');
+      }
+      updateUserUI(email, isAdmin ? 'Administrator' : 'Member • Unlimited');
+      updateAdminGate();
+      closeAuthModal();
+      if (state.reader.activeBookId) renderReaderPage();
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const rememberMe = document.getElementById('auth-remember-me').checked;
+      const isMatchingAdmin = email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() && pass === ADMIN_CREDENTIALS.pass;
+
+      if (rememberMe) localStorage.setItem('nocturne_remembered_email', email);
+      else localStorage.removeItem('nocturne_remembered_email');
+
+      if (auth) {
+        try {
+          await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+          await signInWithEmailAndPassword(auth, email, pass);
+          closeAuthModal();
+          showToast(isMatchingAdmin ? 'Welcome back, Admin!' : 'Signed in! Unlimited reading unlocked.', 'success');
+          return;
+        } catch (err) {
+          if (isMatchingAdmin) {
+            try {
+              await createUserWithEmailAndPassword(auth, email, pass);
+              closeAuthModal();
+              showToast('Admin account initialized & signed in!', 'success');
+              return;
+            } catch {
+              await completeLocalSession(email, rememberMe, true);
+              showToast('Signed in as Admin!', 'success');
+              return;
+            }
+          }
+          showToast(err.message, 'error');
+        }
+      } else {
+        await completeLocalSession(email, rememberMe, isMatchingAdmin);
+        showToast(isMatchingAdmin ? 'Signed in as Admin!' : 'Signed in!', 'success');
+      }
+    });
+
+    document.getElementById('auth-signup-btn').addEventListener('click', async () => {
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const rememberMe = document.getElementById('auth-remember-me').checked;
+      if (!email || pass.length < 6) {
+        showToast('Enter a valid email and 6+ character password.', 'error');
+        return;
+      }
+      if (auth) {
+        try {
+          await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+          await createUserWithEmailAndPassword(auth, email, pass);
+          if (rememberMe) localStorage.setItem('nocturne_remembered_email', email);
+          closeAuthModal();
+          showToast('FREE account created! Complete book unlocked.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      } else {
+        await completeLocalSession(email, rememberMe, false);
+        showToast('FREE account created! Complete book unlocked.', 'success');
+      }
+    });
+
+    // =========================================================================
+    // 12. BOOTSTRAP APP
+    // =========================================================================
+    renderGenres();
+    renderLibrary();
+    renderTargets();
+    renderRequests();
+    initFirebase();
+    syncGoogleDrive(true);
+  </script>
+</body>
+</html>
